@@ -5,7 +5,7 @@ import * as M from './model.js';
 import { load, save, requestPersistence } from './store.js';
 
 // Version of the code that is running. Must match VERSION in sw.js (tests/version.test.js checks).
-const VERSION = 'v3';
+const VERSION = 'v4';
 
 const PALETTES = [
   { key: 'auto', name: 'Match phone', desc: 'Graphite E-Ink when the phone is in light mode, Amber Instrument in dark mode.', sw: [['#e8e8e4', '#111111'], ['#120e08', '#ffb000']] },
@@ -232,6 +232,22 @@ function applyPalette() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || '#111111');
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyPalette);
+
+// The on-screen keyboard covers the page without resizing it, so sheets are fitted to the part still visible.
+const vv = window.visualViewport;
+function fitSheets() {
+  const style = document.documentElement.style;
+  // While pinch-zoomed the visible area is not the keyboard's doing; leave sheets full screen.
+  if (vv.scale > 1.01) { style.removeProperty('--vv-top'); style.removeProperty('--vv-height'); return; }
+  style.setProperty('--vv-top', `${vv.offsetTop}px`);
+  style.setProperty('--vv-height', `${vv.height}px`);
+  if (document.activeElement?.closest('.sheet')) document.activeElement.scrollIntoView({ block: 'nearest' });
+}
+if (vv) {
+  vv.addEventListener('resize', fitSheets);
+  vv.addEventListener('scroll', fitSheets);
+  fitSheets();
+}
 
 // ---------- Actions ----------
 function doSave(now, newCase) {

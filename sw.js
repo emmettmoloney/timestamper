@@ -3,7 +3,7 @@
 // Bump VERSION in js/app.js to match: Settings shows that one.
 // An open page keeps the code it loaded; the new version shows on the next launch.
 
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `timestamper-${VERSION}`;
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
