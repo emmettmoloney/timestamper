@@ -4,6 +4,9 @@ import { hhmm, dateStr, abbr, offset, offsetMs, parts, zonedToUtc, zoneName, zon
 import * as M from './model.js';
 import { load, save, requestPersistence } from './store.js';
 
+// Version of the code that is running. Must match VERSION in sw.js (tests/version.test.js checks).
+const VERSION = 'v3';
+
 const PALETTES = [
   { key: 'auto', name: 'Match phone', desc: 'Graphite E-Ink when the phone is in light mode, Amber Instrument in dark mode.', sw: [['#e8e8e4', '#111111'], ['#120e08', '#ffb000']] },
   { key: 'graphite', name: 'Graphite E-Ink', desc: 'Grey and monochrome. Glare-resistant on bright screens.', sw: [['#e8e8e4', '#111111']] },
@@ -22,7 +25,7 @@ const ICON = {
 // ---------- State ----------
 const S = load();
 // UI-only state, never stored.
-const U = { screen: 'log', reviewTab: 'case', reviewId: S.activeId, draftOp: '', draftNote: '', error: '', sheet: null, storage: 'unknown', version: '' };
+const U = { screen: 'log', reviewTab: 'case', reviewId: S.activeId, draftOp: '', draftNote: '', error: '', sheet: null, storage: 'unknown' };
 let installEvent = null;
 
 function commit() {
@@ -104,7 +107,7 @@ function reviewScreen() {
       <button class="tzchip" data-act="edit-tz" aria-label="Change case time zone">${abbr(st, c.tz)} · ${esc(zoneName(c.tz))} ✎</button>
       <button class="tzchip" data-act="rename" aria-label="Rename case">Rename ✎</button></div></div>
     ${timeline}
-    <div class="actions"><button class="btn small" data-act="copy" ${c.entries.length ? '' : 'disabled'}>Copy Log</button><button class="btn small" data-act="late">Add Entry</button><button class="btn small danger" data-act="del-case">Delete Case</button></div></div>`;
+    <div class="actions"><button class="btn small" data-act="copy" ${c.entries.length ? '' : 'disabled'}>Copy log</button><button class="btn small" data-act="late">Add Entry</button><button class="btn small danger" data-act="del-case">Delete case</button></div></div>`;
 }
 
 function settingsScreen() {
@@ -113,7 +116,7 @@ function settingsScreen() {
     : `<span class="sw" style="background:${p.sw[0][0]};color:${p.sw[0][1]}">14:07</span>`;
   const storage = { granted: 'Protected: the browser has agreed not to clear it.', denied: 'Not guaranteed yet. Installing to the home screen protects it.', unsupported: 'Not guaranteed. Installing to the home screen protects it.', unknown: 'Checking…' }[U.storage];
   return `<div class="st gutter"><h1>Settings</h1>
-  <p class="version">Version <span class="mono">${esc(U.version || 'not installed')}</span></p>
+  <p class="version">Version <span class="mono">${VERSION}</span></p>
   ${paletteNotice()}
   <section><h2 class="label">Appearance</h2><ul class="pal">${PALETTES.map(p => `<li><button data-act="palette" data-v="${p.key}" aria-pressed="${S.palette === p.key}">
     ${swatch(p)}<span><span class="nm">${p.name}</span><span class="ds">${p.desc}</span></span></button></li>`).join('')}</ul></section>
@@ -157,7 +160,7 @@ function sheetHtml() {
       <div><label class="label" for="ov-note">Note</label><textarea class="field" id="ov-note" placeholder="Times &amp; events only, no patient identifiers">${esc(e ? e.note : '')}</textarea></div>
       <p class="fine">${e ? `Originally saved <span class="mono">${hhmm(e.orig, c.tz)}</span> ${abbr(e.orig, c.tz)}, ${dateStr(e.orig, c.tz)}${e.edited ? ' · edited since' : ''}` : `Times are in the case time zone, ${esc(zoneName(c.tz))}. Added entries are marked.`}</p>
       <p class="err" id="ov-err" role="alert"></p>
-      <div class="row">${e ? '<button class="btn danger" data-act="del-entry">Delete</button>' : ''}<button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="entry-save">${e ? 'Save changes' : 'Add entry'}</button></div>`;
+      <div class="row">${e ? '<button class="btn danger" data-act="del-entry">Delete</button>' : ''}<button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="entry-save">${e ? 'Save changes' : 'Add Entry'}</button></div>`;
   } else if (o.kind === 'tz') {
     const c = M.caseById(S, o.caseId), now = Date.now(), { common, rest } = zoneList(c.tz);
     const opt = z => `<option value="${z}" ${z === c.tz ? 'selected' : ''}>${esc(zoneName(z))} (${abbr(now, z)}, ${offset(now, z)})</option>`;
@@ -193,6 +196,8 @@ const app = document.getElementById('app');
 const SCREENS = { log: logScreen, review: reviewScreen, settings: settingsScreen };
 
 function render() {
+  // The draft operation may have been removed, renamed or restored away in Settings; never save one the dropdown can't show.
+  if (U.draftOp && !S.ops.includes(U.draftOp)) U.draftOp = '';
   const keepScroll = app.querySelector('.screen')?.dataset.screen === U.screen ? app.querySelector('.screen').scrollTop : 0;
   const focusId = document.activeElement?.id;
   const tabs = [['log', 'Log'], ['review', 'Review'], ['settings', 'Settings']].map(([k, l]) =>
@@ -366,19 +371,7 @@ addEventListener('appinstalled', () => { installEvent = null; render(); });
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable */ });
-  navigator.serviceWorker.addEventListener('controllerchange', readVersion);
 }
-
-// The installed version is the suffix of the offline cache name (VERSION in sw.js).
-function readVersion() {
-  if (!self.caches) return;
-  caches.keys().then(keys => {
-    const k = keys.find(x => x.startsWith('timestamper-'));
-    U.version = k ? k.slice('timestamper-'.length) : '';
-    if (U.screen === 'settings' && !U.sheet) render();
-  }).catch(() => {});
-}
-readVersion();
 
 applyPalette();
 render();

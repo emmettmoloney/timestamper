@@ -32,7 +32,7 @@ Agreed decisions as of 14 Oct 2026. Terms follow [CONTEXT.md](../CONTEXT.md). Pr
   - Top: "This case" / "All cases" segmented control (variant C). Past Cases appear only under "All cases".
   - "This case": case header, then the vertical timeline (variant B), then Copy log, Add Entry (a Late Entry) and Delete case. Tap an Entry to edit or delete it; the edit sheet opens with no field focused, so the date picker stays closed until tapped.
 - **Settings**
-  - Installed version (from the offline cache name, set by `VERSION` in `sw.js`) under the heading.
+  - Version of the running code (`VERSION` in `js/app.js`, kept equal to `VERSION` in `sw.js`) under the heading. After an update it changes on the next launch.
   - Appearance picker, then the Operation list: add, rename, reorder (↑/↓), remove, and restore the default list.
   - Default Operations: Arrive Airport 1, Depart Airport 1, Arrive Airport 2, Depart Airport 2, Arrive Sending, Depart Sending, Arrive Receiving, Handoff.
   - Privacy warning.
